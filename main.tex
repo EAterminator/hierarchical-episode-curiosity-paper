@@ -1,0 +1,216 @@
+% CogSci 2-column 6-page (+ unlimited APA 7th references) cognitive science manuscript
+% Official cogsci.sty geometry (0.75in L/R, 1.0in T/B, 0.25in columnsep, 10pt Times).
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[left=0.75in,right=0.75in,top=1.0in,bottom=1.0in,columnsep=0.25in]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\setlength{\textfloatsep}{5.5pt plus 2pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 1.5pt}
+\setlength{\intextsep}{5.5pt plus 2pt minus 1.5pt}
+\setlength{\abovecaptionskip}{3.5pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\newenvironment{aparefs}{%
+  \section*{References}%
+  \small%
+  \begin{list}{}{%
+    \setlength{\leftmargin}{1.5em}%
+    \setlength{\itemindent}{-1.5em}%
+    \setlength{\itemsep}{2pt}%
+    \setlength{\parsep}{0pt}%
+    \setlength{\topsep}{2pt}%
+  }%
+}{\end{list}}
+
+\title{\textbf{Is Learning Progress a Driver of Curiosity or a Consequence of Sustained Engagement? Evidence for Hierarchical Episode Control in Human Self-Directed Learning}}
+\author{Anonymous CogSci Submission}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Leading theories of human curiosity propose that people monitor multi-trial learning progress (LP) to guide self-directed exploration. Yet sustained engagement on one activity creates strong choice autocorrelation and covaries with accuracy trajectories, producing a two-layer confound in trial-level model comparison. Reproducing Ten et al.\ (2021; $N=365$) verbatim, we show that omitting task persistence inflates nested score variance ($B/A \approx 5.5$) and triggers 48--58\% false-positive LP detections in zero-LP simulations. Controlling persistence lowers individual LP support from 54.8\% to 1.1\% under valid nested score tests, though flat trial-level controls lose sensitivity when LP drives staying. Using hierarchical episode models validated to recover true LP without bias, we uncover a second confound: apparent signed-LP effects on episode leaving ($w=-1.16, p<.001$) vanish once immediate previous-trial feedback (win-stay/lose-shift) is controlled ($w=-0.26, p=.260$; lagged LP $p=.313$). Human self-directed learning is better captured by hierarchical episode control than by continuous LP monitoring.
+
+\medskip
+\noindent\textbf{Keywords:} curiosity; learning progress; self-directed learning; perseveration; hierarchical control; model identifiability
+\end{abstract}
+
+\section{Introduction}
+How do humans decide what to learn when free to choose among activities of varying difficulty? A prominent hypothesis in developmental psychology, robotics, and cognitive neuroscience proposes that curiosity is driven by \emph{learning progress} (LP)---the rate at which an agent's competence improves over recent practice (Oudeyer, Gottlieb, \& Lopes, 2016; Gottlieb \& Oudeyer, 2018). In an influential large-scale behavioral study, Ten, Kaushik, Oudeyer, and Gottlieb (2021) asked adults to freely choose among four category-learning activities (three learnable, one unlearnable) across 250 trials. Comparing trial-by-trial softmax models via AIC and BIC, they reported that a majority of participants integrated perceived competence (PC) with learning progress ($|\mathrm{rLP}|$), providing landmark empirical support for LP-driven human curiosity.
+
+Yet self-directed learning unfolds in long, continuous bouts. In Ten et al.'s (2021) task, participants do not resample activities randomly on each trial; they remain on the same activity on \textbf{97.7\%} of trials, switching a median of only five times across 250 trials. This behavioral structure exposes a fundamental theoretical ambiguity between three competing mechanisms:
+\begin{enumerate}
+\item \textbf{Continuous LP Monitoring:} Learners actively track multi-trial accuracy slope (unsigned $|\mathrm{rLP}|$ or signed LP) to decide whether to stay on or switch to an activity.
+\item \textbf{Two-Layer Confound (Persistence and Immediate Feedback):} Sustained engagement on one activity induces extreme choice persistence and directly shapes sliding-window accuracy histories. Just as omitting choice perseveration manufactures spurious learning-rate asymmetries and confirmation bias in reinforcement learning (Sugawara \& Katahira, 2021; Palminteri, 2023; Toyama, Katahira, \& Kunisato, 2023), omitting persistence and immediate previous-trial feedback in misspecified ($\mathcal{M}$-open) curiosity models (Yao et al., 2018; Golan, Sch\"utt, \& Kriegeskorte, 2026) can attribute staying and error-triggered switching to LP.
+\item \textbf{Hierarchical Episode Control:} Rather than re-evaluating all options on every trial, learners commit to extended practice \emph{episodes}, monitoring cheap local stopping signals---immediate trial outcome (win-stay/lose-shift), mastery completion, and prolonged unlearnable plateaus---and choosing the next activity upon exit primarily by novelty and unmastered competence.
+\end{enumerate}
+
+Distinguishing these hypotheses requires more than simply adding a stay regressor to a flat softmax model. If LP genuinely causes humans to keep practicing an activity ($\mathrm{LP} \to \text{Sustained Engagement}$), then controlling for previous choice in a flat trial-by-trial model could over-control and absorb a real LP effect. Conversely, if sustained engagement and immediate feedback generate apparent LP sensitivity ($\text{Episode Control} \to \text{Apparent LP}$), then hierarchical models that separate \emph{episode staying/leaving} from \emph{next-episode selection} must test both layers while proving positive sensitivity when LP is truly present.
+
+Here we conduct a four-part investigation of this question. First, we reproduce Ten et al.\ (2021) verbatim ($N=365$) and perform a full factorial decomposition separating persistence covariates from valid nested heteroskedasticity- and autocorrelation-consistent (HAC) score tests and block cross-validation. Second, we construct a five-world simulation benchmark and cohort-level recovery checks showing both when flat controls lose power and how hierarchical leave-hazard models recover genuine LP without bias. Third, we compare six cognitive architectures on the human cohort, uncovering a second-layer confound between signed LP and single-trial win-stay/lose-shift (WSLS), and evaluate full 250-trial generative posterior predictive checks (PPCs). Fourth, we test Gershman's (2018) Experiment 2 as a cross-study positive control to confirm that persistence controls leave genuine uncertainty-driven exploration intact.
+
+\section{Exact Reproduction and Persistence Confound}
+\subsection{Verbatim Reproduction of Ten et al.\ (2021)}
+In Ten et al.'s (2021) task, $N=400$ online participants completed 250 trials freely choosing among four visual-categorization families (three learnable of varying difficulty and one unlearnable with random labels) under either an \emph{Intrinsic Goal} (IG; free curiosity exploration) or \emph{Extrinsic Goal} (EG; instructed to maximize mastered activities). Following the published analysis pipeline verbatim, we compute trial-wise empirical accuracy over the past 15 attempts on each activity ($\mathrm{rPC}$), sliding-window learning progress over the last 10 versus preceding 10 attempts ($\mathrm{rLP}_{\mathrm{signed}}$ and $|\mathrm{rLP}|$), and normalized cumulative trials per activity ($\mathrm{absT}$, capturing inverse novelty). Applying the exact published response-bias filter ($\text{bias} > \mathrm{mean} + 2\,\mathrm{SD} = 0.7037$, excluding 18 participants) recovers the clean behavioral sample ($N=382$; IG $= 186$, EG $= 196$), and applying the mastery filter ($\mathrm{NAM} > 0$ at criterion $13/15$, excluding 17 participants) recovers the exact published modeling cohort ($N=365$; IG $= 177$, EG $= 188$).
+
+Refitting Ten et al.'s softmax models on $N=365$ closely reproduces their Figure~5: the bivariate $\mathrm{rPC}+|\mathrm{rLP}|$ model beats the best univariate model for \textbf{72.3\%} of participants (\textbf{60.5\%} at $\Delta\mathrm{AIC}\ge 2$); mean AICs match the published ranking ($\mathrm{rPC}=528.98$, $|\mathrm{rLP}|=609.82$, $\mathrm{rPC}+|\mathrm{rLP}|=489.25$, $\mathrm{absT}=497.86$, $\mathrm{rPC}+\mathrm{absT}=464.46$, $|\mathrm{rLP}|+\mathrm{absT}=466.33$, and 3-variable $\mathrm{rPC}+|\mathrm{rLP}|+\mathrm{absT}=437.65$); and Euclidean-normalized bivariate weights replicate the published group profiles (IG: $\mathrm{rPC}=+0.254$, $|\mathrm{rLP}|=+0.071$; EG: $\mathrm{rPC}=-0.231$, $|\mathrm{rLP}|=+0.062$).
+
+\begin{table*}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\caption{\textbf{Full factorial decomposition of individual-level LP support in Ten et al.\ (2021; exact $N=365$).} Columns separate model specification (omitting vs.\ controlling previous-choice indicator \texttt{prev} and episode \texttt{dwell}) from inference criterion: AIC ($>0$), BIC ($>0$ and $\ge 6$), valid 1-df nested White--Newey--West HAC score test ($p<.05$), 5-fold contiguous block cross-validation ($\Delta\mathrm{LL}_{\mathrm{CV}}>0$), and median score variance-inflation decomposition $B/A = (\mathrm{Var}(s_t)/A)\cdot\kappa_s$ across non-singular participants ($\ge 2$ switches).}
+\label{tab:factorial}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Model Specification (LP vs.\ Reduced)} & \textbf{AIC $>0$} & \textbf{BIC $>0$} & \textbf{BIC $\ge 6$} & \textbf{HAC Score} & \textbf{Block-CV $>0$} & $n_{\text{non-sing}}$ & $\mathrm{Var}(s)/A$ & $\kappa_s$ & \textbf{$B/A$}\\
+\midrule
+Main 2-var ($\mathrm{rPC}+|\mathrm{rLP}|$, No \texttt{prev}) & 79.2\% & 64.7\% & \textbf{54.8\%} & \textbf{44.1\%} & 45.8\% & 309 & 1.12 & 4.77 & \textbf{5.49}\\
+Supp 3-var ($\mathrm{rPC}+\mathrm{absT}+|\mathrm{rLP}|$, No \texttt{prev}) & 72.9\% & 59.2\% & \textbf{45.8\%} & \textbf{34.8\%} & 38.6\% & 309 & 1.18 & 4.58 & \textbf{5.57}\\
+Signed LP 3-var ($\mathrm{rPC}+\mathrm{absT}+\mathrm{LP}_{\mathrm{sgn}}$, No \texttt{prev}) & 71.0\% & 61.6\% & \textbf{47.4\%} & \textbf{30.7\%} & 43.8\% & --- & --- & --- & ---\\
+\midrule
+Main 2-var +\texttt{prev} & 10.7\% & 6.6\% & \textbf{6.0\%} & \textbf{1.1\%} & 16.4\% & 94 & 1.16 & 1.06 & \textbf{1.23}\\
+Supp 3-var +\texttt{prev} & 11.8\% & 7.1\% & \textbf{5.8\%} & \textbf{1.9\%} & 18.6\% & 101 & 1.07 & 1.00 & \textbf{1.06}\\
+Supp 3-var +\texttt{prev}+\texttt{dwell} & 4.9\% & 2.7\% & \textbf{1.6\%} & \textbf{1.6\%} & 11.5\% & --- & --- & --- & ---\\
+Signed LP 3-var +\texttt{prev} & 7.7\% & 4.1\% & \textbf{2.7\%} & \textbf{2.2\%} & 17.3\% & --- & --- & --- & ---\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig1_reproduction_and_factorial.pdf}
+\caption{\textbf{Full factorial persistence decomposition and nested score variance inflation ($N=365$).} \textbf{A.} Percentage of humans favoring LP under BIC $\ge 6$, valid nested White--Newey--West HAC score tests ($p<.05$), and 5-fold Block-CV ($>0$). Omitting \texttt{prev} produces 46--55\% BIC support and 31--44\% HAC support; adding \texttt{prev} reduces nested HAC support to 1.1--2.2\%, below the 5\% nominal rate. \textbf{B.} Exact sandwich scaling $B/A = (\mathrm{Var}(s_t)/A)\cdot\kappa_s$ on non-singular participants drops from $5.49\text{--}5.57$ to $1.06\text{--}1.23$ once \texttt{prev} is included, driven predominantly by score autocorrelation $\kappa_s$.}
+\label{fig:factorial}
+\end{figure*}
+
+\subsection{Why Omitting Persistence Distorts Nested Comparison}
+A methodological clarification is essential. Summing conditional log-likelihoods $\ell(\theta) = \sum_{t=1}^T \log p_\theta(y_t \mid h_t)$ follows directly from the probability chain rule and does \emph{not} assume independent trials. Rather, inferential failure arises from \emph{conditional model misspecification}: when $p_\theta(y_t \mid h_t)$ omits dominant history dependence (97.7\% stay rate), two distinct distortions occur under quasi-maximum likelihood estimation (White, 1982; Newey \& West, 1987):
+\begin{enumerate}
+\item \textbf{Omitted-variable bias:} Because an activity's recent accuracy trajectory changes primarily while a participant stays on it, trial-wise $|\mathrm{rLP}|$ and signed LP become correlated with the omitted stay state and absorb unmodeled task persistence.
+\item \textbf{Long-run score variance inflation:} For a 1-df nested hypothesis $H_0: w_{\mathrm{LP}} = 0$ evaluated via the constrained-MLE marginal score $s_t = \partial \ell_t(\hat{\theta}_0) / \partial w_{\mathrm{LP}}$ (projecting out nuisance parameters via the constrained Hessian), the standard likelihood-ratio statistic does not follow $\chi_1^2$; instead, it scales asymptotically as $(B/A)\chi_1^2$, where
+\begin{equation}
+\frac{B}{A} = \underbrace{\frac{\mathrm{Var}(s_t)}{A}}_{\text{IM mismatch}} \cdot \underbrace{\left(1 + 2\sum_{k=1}^{L}\!\left(1 - \frac{k}{L+1}\right)\hat{\rho}_{s,k}\right)}_{\text{score autocorrelation } \kappa_s},
+\label{eq:sandwich}
+\end{equation}
+with $A$ the constrained Fisher information and $B$ the Newey--West long-run score variance. Evaluating a valid nested White--Newey--West HAC Lagrange-multiplier score statistic ($LM_{\mathrm{HAC}} = (\sum_t s_t)^2 / \hat{B}_{\mathrm{NW}} \overset{d}{\to} \chi_1^2$ under $H_0$) directly corrects for both information-matrix mismatch and residual score autocorrelation without invoking non-nested Vuong tests, whose variance degenerates under nested hypotheses.
+\end{enumerate}
+
+\subsection{Full Factorial Results}
+Table~\ref{tab:factorial} and Figure~\ref{fig:factorial} cross-tabulate model specification against every inference criterion on the exact $N=365$ sample. Without \texttt{prev}, apparent LP support is high under BIC $\ge 6$ (\textbf{54.8\%} in the main 2-var model, \textbf{45.8\%} in the 3-var model, \textbf{47.4\%} with signed LP) and remains substantial even after HAC correction alone (\textbf{30.7--44.1\%}) because HAC adjusts variance inflation ($B/A = 5.49\text{--}5.57$, driven mainly by $\kappa_s = 4.58\text{--}4.77$ rather than IM mismatch $1.12\text{--}1.18$; Fig.~\ref{fig:factorial}B) without removing omitted-variable bias.
+
+Adding the single dynamic previous-choice indicator \texttt{prev} removes both distortions simultaneously: $B/A$ collapses to $1.06\text{--}1.23$ ($\kappa_s \approx 1.00\text{--}1.06$), BIC $\ge 6$ support drops from 54.8\% to \textbf{6.0\%} (2-var), 45.8\% to \textbf{5.8\%} (3-var), 47.4\% to \textbf{2.7\%} (signed LP), and \textbf{1.6\%} when adding episode \texttt{dwell}, and valid nested HAC score significance falls to \textbf{1.1--2.2\%} across all four specifications---below the 5\% two-sided nominal false-positive rate. Contiguous 5-fold block CV remains at 11.5--18.6\%, consistent with unpenalized zero-mean out-of-sample sign fluctuations when adding a noisy predictor.
+
+\section{Positive-Recovery Sensitivity Benchmarks}
+Does the collapse from 54.8\% to 1.1\% prove that humans ignore LP? \emph{Not yet.} A critical theoretical counter-argument holds that if genuine LP causes participants to remain on an activity ($\mathrm{LP} \to \text{Sustained Engagement}$), then conditioning a flat trial-level softmax on \texttt{prev} could swallow the true LP signal alongside mechanical perseveration.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig2_5world_recovery.pdf}
+\caption{\textbf{Positive-recovery sensitivity and specificity validation.} \textbf{A.} Five-world individual benchmark ($N=160$/world): published no-\texttt{prev} BIC $\ge 6$ yields 48--58\% false positives in zero-LP worlds (W1, W5). Flat \texttt{+prev} BIC $\ge 6$ eliminates false positives but loses sensitivity in W4 (LP-driven staying, 1.2\%); hierarchical leave-hazard HAC restores 55.6\% sensitivity while maintaining 1.9--4.4\% specificity. \textbf{B.} Cohort-level validation ($N=177$, 95\% cluster CI): controlling immediate outcome \texttt{last\_cor} recovers true multi-trial Signed LP ($-1.17$) and Lagged LP ($-1.09$) without bias (top), cleanly separates pure WSLS (middle), and matches real IG humans to the WSLS-only profile (bottom).}
+\label{fig:recovery}
+\end{figure*}
+
+\subsection{Five-World Individual Recovery Benchmark}
+To measure specificity and sensitivity directly, we simulated five synthetic worlds ($N=160$ agents per world, $T=250$ trials on Ten et al.'s real learning environment; Fig.~\ref{fig:recovery}A):
+\begin{itemize}
+\item \textbf{W1 (Zero-LP + High Persistence; 97.7\% stay):} Pure stay inertia matched to humans, with zero LP weight.
+\item \textbf{W5 (Zero-LP Semi-Markov Episodes; 95.1\% stay):} Episode leaving triggered only by mastery ($\mathrm{rPC}\ge 13/15$) or unlearnable plateaus ($\mathrm{rPC}\le 0.60, \text{dwell}\ge 15$), zero LP.
+\item \textbf{W2 \& W3 (Weak/Strong Trial-Level LP + Persistence; 95.8\% stay):} True trial-level $|\mathrm{rLP}|$ weights of $+1.5$ and $+4.0$.
+\item \textbf{W4 (LP-Driven Staying; 91.5\% stay):} High LP directly suppresses episode-leaving hazard, operationalizing the exact causal counter-hypothesis ($\mathrm{LP} \to \text{Staying}$).
+\end{itemize}
+
+Figure~\ref{fig:recovery}A reveals two decisive lessons. First, in both zero-LP worlds (W1 and W5), the published no-\texttt{prev} BIC $\ge 6$ procedure produces \textbf{58.1\%} and \textbf{48.1\%} false-positive LP detections---matching the 45.8--54.8\% rate reported in real humans purely as a zero-LP simulation counterexample. Second, our skepticism about flat trial-level controls is fully vindicated: in W4 (LP-driven staying), flat \texttt{+prev} with BIC $\ge 6$ detects only \textbf{1.2\%} of true LP-driven agents! However, switching from a flat softmax to a \textbf{hierarchical stay/leave hazard model} with nested HAC testing resolves this dilemma: it restores \textbf{55.6\%} individual sensitivity in W4 (a $46\times$ gain over flat \texttt{+prev} BIC $\ge 6$, plus 15.6\% in W3 vs.\ 3.1\%) while keeping zero-LP false positives tightly controlled at \textbf{1.9\%} (W1) and \textbf{4.4\%} (W5).
+
+\subsection{Cohort-Level Signed-LP vs.\ WSLS Validation}
+Because individual participants switch a median of only five times, cohort-level hierarchical regression with subject-clustered bootstrapping provides far higher statistical power than per-subject tests. Before testing real humans, we verified whether controlling immediate single-trial accuracy (\texttt{last\_cor} $\in \{0,1\}$) masks genuine multi-trial Signed LP in IG-sized cohorts ($N=177$, Fig.~\ref{fig:recovery}B). When simulated staying is driven purely by multi-trial Signed LP ($w_{\mathrm{SignedLP}}=-1.20$, $w_{\mathrm{last\_cor}}=0$, 96.9\% stay), including \texttt{last\_cor} causes zero signal loss: it recovers $\hat{w}_{\mathrm{last\_cor}}=-0.03$ (95\% CI $[-0.15, +0.11], p=.600$), $\hat{w}_{\mathrm{SignedLP}}=-1.17$ ($[-1.56, -0.79], p<.001$), and $\hat{w}_{\mathrm{LaggedLP}}=-1.09$ ($[-1.46, -0.75], p<.001$; where Lagged LP strictly excludes trial $t-1$). Conversely, when simulated staying is driven purely by win-stay/lose-shift ($w_{\mathrm{last\_cor}}=-0.98$, $w_{\mathrm{LP}}=0$, 97.2\% stay), the same model cleanly recovers $\hat{w}_{\mathrm{last\_cor}}=-1.02$ ($[-1.18, -0.89], p<.001$) and null LP ($\hat{w}_{\mathrm{SignedLP}}=+0.16, p=.400$; $\hat{w}_{\mathrm{LaggedLP}}=+0.15, p=.400$). Thus, the hierarchical leave-hazard estimator cleanly separates multi-trial LP from immediate WSLS.
+
+\section{Hierarchical Episode Control and the Two-Layer Confound in Real Humans}
+\subsection{Six-Architecture 5-Fold Held-Out Model Comparison}
+Equipped with a validated hierarchical lens, we compared six cognitive architectures on the exact $N=365$ human dataset via 5-fold subject-level held-out cross-validation (Fig.~\ref{fig:hierarchical}A):
+\begin{itemize}
+\item \textbf{M0 (Ten et al.\ 3-var, No \texttt{prev}):} $-103{,}066.5$ total CV LL ($-282.37$/participant).
+\item \textbf{M1 (1-Parameter Pure Markov Perseveration):} $-12{,}156.7$ CV LL ($-33.31$/participant)---an improvement of \textbf{+90,910 LL} over M0 ($t(364)=63.64, p=2.5\times 10^{-199}$).
+\item \textbf{M2 (Flat Trial Softmax \texttt{+prev}):} $-12{,}157.3$ CV LL, performing slightly worse than 1-parameter pure staying ($-0.6$ LL).
+\item \textbf{M3a (Hierarchical Stay/Leave + Switch, Zero LP):} Decouples binary episode-leaving hazard (quadratic $\mathrm{rPC}$, $\mathrm{dwell}$, $\mathrm{absT}$) from conditional 3-way switch-target choice ($\mathrm{rPC}$, $\mathrm{absT}$), jumping \textbf{+219.9 LL} over M2 ($-11{,}937.4$). Adding unsigned $|\mathrm{rLP}|$ (\textbf{M3b}: $-11{,}936.7$) yields no reliable improvement ($\Delta\mathrm{LL}=+0.002$/human, $t=0.41, p=.682$; IG $p=.437$).
+\item \textbf{M4a (Semi-Markov Episode Control, Zero LP):} Replaces smooth competence alone with explicit episode-boundary indicators for \emph{mastery completion} ($\mathrm{rPC} \ge 13/15$) and \emph{stuck unlearnable plateaus} ($\mathrm{rPC} \le 0.60$ and $\mathrm{dwell} \ge 15$), reaching $-11{,}906.5$ CV LL---\textbf{+250.8 LL} over flat M2 ($t=9.32, p=1.2\times 10^{-18}$; IG $p=4.4\times 10^{-12}$, EG $p=1.2\times 10^{-8}$).
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/fig3_two_layer_confound.pdf}
+\caption{\textbf{Hierarchical architecture comparison and the two-layer confound in real humans ($N=365$).} \textbf{A.} 5-fold subject-level held-out CV log-likelihood gain relative to 1-parameter pure staying (M1): hierarchical episode control (M4a, zero LP) beats flat \texttt{+prev} (M2) by +250.8 LL ($p=1.2\times 10^{-18}$), while adding immediate \texttt{last\_cor} (WSLS) adds another +119.7 LL ($p=2.8\times 10^{-10}$) and Lagged LP hurts CV ($p=.007$). \textbf{B.} Leave-hazard log-odds weights (300 subject-clustered bootstraps, 95\% CI): omitting \texttt{last\_cor} creates a large apparent Signed-LP effect in both IG ($-1.16$) and EG ($-0.78$), which collapses once \texttt{last\_cor} is controlled; Lose-Shift, Mastery, and Stuck Plateaus remain robust. \textbf{C.} Conditional next-episode target choices are dominated by novelty ($\mathrm{absT}$) and low competence ($\mathrm{rPC}$), with no reliable LP effect in IG.}
+\label{fig:hierarchical}
+\end{figure*}
+
+\subsection{The Second-Layer Confound: Signed LP vs.\ WSLS}
+When we initially added \emph{signed} LP to M4a \emph{without} controlling immediate last-trial outcome (\texttt{last\_cor}), a striking pattern emerged (Model~A: Signed LP without WSLS): positive signed LP strongly suppressed leaving in both IG ($w=-1.16$, 95\% CI $[-1.63, -0.73], p<.001$) and EG ($w=-0.78$ $[-1.20, -0.32], p<.001$; overall $-0.94$ $[-1.27, -0.65], p<.001$; joint CV $+18.3$ LL over M4a, $p=.011$).
+
+Why did signed LP succeed where unsigned $|\mathrm{rLP}|$ failed? Inspecting Ten et al.'s (2021) sliding-window formula reveals a direct mathematical overlap:
+\begin{equation}
+\mathrm{LP}_{\mathrm{signed}}(t) = \frac{1}{10}\sum_{j=1}^{10} x_{t-j} - \frac{1}{10}\sum_{j=11}^{20} x_{t-j},
+\label{eq:lpsigned}
+\end{equation}
+where $x_{t-1} \equiv \texttt{last\_cor} \in \{0,1\}$ is the most recent trial's binary feedback, embedded with weight $+1/10$ inside $\mathrm{LP}_{\mathrm{signed}}(t)$. If participants simply follow a local \emph{win-stay / lose-shift} (WSLS) rule---staying after a correct response ($x_{t-1}=1$) and switching more often after an error ($x_{t-1}=0$)---then omitting $x_{t-1}$ forces signed LP to act as a noisy proxy for immediate feedback!
+
+Testing this directly (Model~B: \texttt{last\_cor} only, zero LP) yields our central empirical finding (Fig.~\ref{fig:hierarchical}B). Replacing signed LP with the single binary 1-trial outcome \texttt{last\_cor} increases held-out leave-hazard CV likelihood by \textbf{+119.7 LL} over the signed-LP model ($-9{,}537.6$ vs.\ $-9{,}657.3$, $t(364)=6.49, p=2.8\times 10^{-10}$; IG \textbf{+62.8 LL}, $t=4.91, p=2.0\times 10^{-6}$; EG \textbf{+54.3 LL}, $t=4.07, p=6.9\times 10^{-5}$). Crucially, once \texttt{last\_cor} is controlled, \emph{no reliable multi-trial LP effect is detected under any operationalization} (300 subject-clustered bootstraps):
+\begin{itemize}
+\item \textbf{Signed LP:} drops from $-0.94$ to $w=-0.11$ ($[-0.39, +0.20], p=.540$, CV $-2.0$ LL, $t=-2.16, p=.031$ worse overall); IG $w=-0.26$ ($[-0.69, +0.17], p=.260$, CV $+0.2$ LL, $p=.884$); EG $w=-0.01$ ($[-0.44, +0.41], p=.900$).
+\item \textbf{Lagged LP (strictly excluding $x_{t-1}$):} overall $w=-0.07$ ($[-0.37, +0.23], p=.680$, CV $-2.1$ LL, $t=-2.71, p=.007$ worse); IG $w=-0.21$ ($[-0.68, +0.17], p=.313$, CV $0.0$ LL, $p=.975$); EG $w=+0.03$ ($[-0.32, +0.37], p=.787$).
+\item \textbf{Unsigned $|\mathrm{rLP}|$:} overall $w=-0.22$ ($[-0.75, +0.27], p=.393$); IG $w=-0.42$ ($[-1.27, +0.35], p=.240$); EG $w=-0.10$ ($[-0.78, +0.64], p=.787$).
+\end{itemize}
+In contrast, three concrete episode-termination triggers remain large and highly reliable in the zero-LP WSLS model (Model~B): (1) \textbf{Lose-Shift (\texttt{last\_cor})}: overall $w=-0.88$ ($[-1.03, -0.76]$), IG $-0.98$ ($[-1.18, -0.78]$), EG $-0.80$ ($[-0.98, -0.63]$; all $p<.001$, $\approx 2.2\text{--}2.7\times$ higher leave odds after an error); (2) \textbf{Mastery Completion ($\mathrm{rPC}\ge 13/15$)}: overall $+0.72$ ($[+0.57, +0.85]$), IG $+0.56$ ($[+0.35, +0.77]$), EG $+0.89$ ($[+0.67, +1.07]$; all $p<.001$); and (3) \textbf{Stuck Unlearnable Plateau} ($\mathrm{rPC}\le 0.60, \mathrm{dwell}\ge 15$): overall $+0.32$ ($[+0.17, +0.46], p<.001$; IG $+0.44, p<.001$; EG $+0.20, p=.107$), alongside monotonic dwell fatigue ($+0.23\text{--}+0.25, p<.001$). Notice how directly real IG humans (Fig.~\ref{fig:recovery}B, bottom) match the simulated pure-WSLS profile rather than the true Signed-LP profile.
+
+\subsection{Next-Episode Target Selection}
+When participants exit an episode and choose among the three remaining activities (Fig.~\ref{fig:hierarchical}C), intrinsic-curiosity (IG) choices are strongly driven by novelty (lower $\mathrm{absT}$, $w=-1.83$) and lower competence ($\mathrm{rPC}$, $w=-0.50$), with no reliable sensitivity to either unsigned $|\mathrm{rLP}|$ ($w=+0.19$ $[-0.44, +0.90], p=.473$) or signed LP ($w=-0.31$ $[-0.70, +0.06], p=.100$). In the extrinsic-mastery (EG) group, novelty ($\mathrm{absT}=-2.02$) and unmastered competence ($\mathrm{rPC}=-1.35$) again dominate, accompanied by a positive unsigned $|\mathrm{rLP}|$ weight ($w=+0.98$ $[+0.52, +1.56], p<.001$) but null signed LP ($w=+0.14$ $[-0.15, +0.50], p=.327$). Because EG participants are instructed to maximize mastered tasks, returning to a previously sampled activity whose accuracy was actively changing (non-zero $|\mathrm{rLP}|$, regardless of sign) provides a diagnostic cue that the task is learnable rather than random.
+
+\subsection{Generative PPC and Cross-Study Positive Control}
+To evaluate whether candidate models actually generate human-like behavior rather than merely ranking trial likelihoods, we ran full closed-loop 250-trial generative PPCs on Ten et al.'s learning environment (Fig.~\ref{fig:ppc}A--B). Real humans ($N=365$) stay on \textbf{97.7\%} of trials, switch a median of \textbf{5} times (mean $5.7$), and maintain a median episode duration of \textbf{24} trials. Ten et al.'s published no-\texttt{prev} model (M0) fails catastrophically, collapsing to \textbf{27.3\%} stay, median \textbf{182} switches (mean $181.1$), and median episode runs of \textbf{1} trial. By contrast, our zero-LP Hierarchical Episode + WSLS model (M4a) accurately regenerates human macro-dynamics (\textbf{97.8\%} stay, median \textbf{5} switches, mean $5.4$, median run \textbf{26} trials), whereas adding Signed LP (M4b: 97.8\% stay, 5 switches, 25-trial runs) adds no generative benefit.
+
+Finally, to verify that controlling choice persistence does not indiscriminately erase genuine exploration signals, we applied the same \texttt{+prev} control to Gershman's (2018) Experiment~2 ($N=44$, 8,800 trials; Fig.~\ref{fig:ppc}C), whose short 10-trial blocks orthogonally cross risky and safe arms. Here, observed stay rate (74.0\%) closely matches the published model's prediction (73.2\%; \texttt{+prev} mean $\Delta\mathrm{BIC}=-1.0$), and controlling \texttt{prev} leaves both \textbf{directed exploration} (relative uncertainty $\mathrm{RU}$: $t(43)=4.67 \to 4.64$, $p=3.3\times 10^{-5}$) and \textbf{random exploration} (value-to-uncertainty ratio $\mathrm{V/TU}$: $t(43)=3.53 \to 3.04$, $p=.0040$) fully intact.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig4_generative_ppc_and_positive_ctrl.pdf}
+\caption{\textbf{Closed-loop 250-trial generative PPCs and cross-study positive control.} \textbf{A--B.} Simulating full 250-trial trajectories shows Ten et al.'s published model (M0) collapses to 27.3\% stay and 1-trial runs (182 switches), whereas zero-LP Hierarchical Episode + WSLS (M4a) closely reproduces real human stay rate (97.8\% vs.\ 97.7\%), switch counts (5 vs.\ 5), and episode lengths (26 vs.\ 24 trials); adding Signed LP (M4b) adds no improvement. \textbf{C.} In Gershman (2018) Exp.\ 2 ($N=44$, short orthogonal 10-trial blocks), controlling \texttt{prev} leaves both directed ($\mathrm{RU}$) and random ($\mathrm{V/TU}$) exploration fully intact.}
+\label{fig:ppc}
+\end{figure*}
+
+\section{Discussion}
+\subsection{Hierarchical Episode Control in Human Curiosity}
+Taken together, our findings offer a parsimonious reinterpretation of self-directed human learning. In continuous multi-activity environments, learners do not behave as trial-by-trial LP maximizers; rather, they organize exploration via \textbf{hierarchical episode control}. Once committed to an activity, participants maintain engagement by default and exit primarily in response to three cognitively inexpensive signals: (1) an immediate \emph{lose-shift} response following an error (\texttt{last\_cor}), (2) \emph{mastery completion} once accuracy reaches ceiling, and (3) \emph{frustration/dwell exit} after prolonged low accuracy on an unlearnable plateau. Upon leaving an episode, intrinsically motivated learners select the next activity primarily by novelty (fewest prior trials) and unmastered competence.
+
+Critically, this hierarchical policy resolves the causal puzzle posed in our title. When an agent commits to sustained episodes on learnable tasks, competence naturally rises during the episode and multi-trial LP becomes elevated while the agent stays---and drops just before an error triggers exit. Consequently, flat trial-level models that omit persistence (Layer~1) or hierarchical models that omit immediate error feedback (Layer~2) misattribute episode control to continuous LP monitoring. Our work extends known reinforcement-learning perseveration confounds (Sugawara \& Katahira, 2021; Palminteri, 2023; Toyama et al., 2023) and conceptual $\mathcal{M}$-open warnings (Golan et al., 2026) to human curiosity, identifying immediate feedback overlap inside sliding-window LP as a domain-specific second-layer confound.
+
+\subsection{Experimental Predictions to Separate LP from Episode Control}
+Because our analysis relies on observational data, decisive causal adjudication requires a targeted experimental design. We propose a $2\times 2$ self-directed learning paradigm that orthogonally manipulates:
+\begin{enumerate}
+\item \textbf{Switching Cost (Free vs.\ Effort/Delay):} Introducing an explicit inter-episode switch cost directly shifts baseline stay inertia independently of learning dynamics, separating motor/cognitive stickiness from intrinsic motivation.
+\item \textbf{Yoked Multi-Trial Slope vs.\ Immediate Trial-$t-1$ Feedback:} By pairing schedules with identical single-trial feedback on probe trial $t-1$ (matched \texttt{last\_cor} $= 0$ or $1$) but opposing lagged accuracy trends over trials $t-20\dots t-2$ (improving vs.\ flat/declining), the design breaks the algebraic overlap in Eq.~(\ref{eq:lpsigned}).
+\end{enumerate}
+Hierarchical Episode Control predicts that episode-leaving probability responds strongly to switching cost, trial-$t-1$ error, and mastery completion, with minimal sensitivity to lagged slope on matched-feedback probes. Conversely, genuine continuous LP monitoring predicts lower exit rates on improving-slope probes even immediately after an identical trial-$t-1$ error.
+
+\subsection{Limitations and Scope}
+Three limitations qualify our conclusions. First, failing to detect a reliable multi-trial LP effect in an observational dataset does not prove that human LP sensitivity is identically zero. Our IG cluster-bootstrap 95\% CIs ($[-0.69, +0.17]$ for signed LP; $[-0.68, +0.17]$ for lagged LP) bound any residual multi-trial LP effect to be modest relative to immediate lose-shift ($-0.98$) and mastery ($+0.56$), and larger-scale or causally de-confounded experiments could uncover subtler LP modulation. Second, the positive unsigned $|\mathrm{rLP}|$ switch-target weight in the extrinsic-goal group ($w=+0.98, p<.001$, absent in IG and absent for signed LP) suggests that under explicit mastery incentives, participants may use prior accuracy volatility to distinguish learnable from unlearnable activities when returning to interrupted tasks. Third, extending hierarchical episode and persistence audits to other curiosity paradigms---including multi-parameter novelty/surprise environments (Modirshanechi et al., 2025) and developmental tasks where switch costs differ---remains an important avenue for future work. Even with these caveats, our results demonstrate that modeling sequential episode structure and immediate feedback is indispensable before inferring higher-order learning-progress monitoring from human self-directed behavior.
+
+\begin{aparefs}
+\item Gershman, S. J. (2018). Deconstructing the human algorithms for exploration. \emph{Cognition, 173}, 34--42.
+\item Golan, T., Sch\"utt, H. H., \& Kriegeskorte, N. (2026). Making models disagree to learn how brains compute. \emph{Nature Reviews Neuroscience}. https://doi.org/10.1038/s41583-026-01070-0
+\item Gottlieb, J., \& Oudeyer, P.-Y. (2018). Towards a neuroscience of active sampling and curiosity. \emph{Nature Reviews Neuroscience, 19}(12), 758--770.
+\item Modirshanechi, A., Lin, W.-H., Xu, H. A., Herzog, M. H., \& Gerstner, W. (2025). Novelty as a drive of human exploration in complex stochastic environments. \emph{Proceedings of the National Academy of Sciences, 122}(39), e2502193122.
+\item Newey, W. K., \& West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. \emph{Econometrica, 55}(3), 703--708.
+\item Oudeyer, P.-Y., Gottlieb, J., \& Lopes, M. (2016). Intrinsic motivation, curiosity, and learning: Theory and applications in educational technologies. \emph{Progress in Brain Research, 229}, 257--284.
+\item Palminteri, S. (2023). Choice-confirmation bias and gradual perseveration in human reinforcement learning. \emph{Behavioral Neuroscience, 137}(1), 78--88.
+\item Sugawara, M., \& Katahira, K. (2021). Dissociation between asymmetric value updating and perseverance in human reinforcement learning. \emph{Scientific Reports, 11}, 3574.
+\item Ten, A., Kaushik, P., Oudeyer, P.-Y., \& Gottlieb, J. (2021). Humans monitor learning progress in curiosity-driven exploration. \emph{Nature Communications, 12}, 5972.
+\item Toyama, A., Katahira, K., \& Kunisato, Y. (2023). Examinations of biases by model misspecification and parameter reliability of reinforcement learning models. \emph{Computational Brain \& Behavior, 6}, 651--670.
+\item White, H. (1982). Maximum likelihood estimation of misspecified models. \emph{Econometrica, 50}(1), 1--25.
+\item Yao, Y., Vehtari, A., Simpson, D., \& Gelman, A. (2018). Using stacking to average Bayesian predictive distributions. \emph{Bayesian Analysis, 13}(3), 917--1007.
+\end{aparefs}
+
+\end{document}
